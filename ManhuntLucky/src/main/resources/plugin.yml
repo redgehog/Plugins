@@ -1,0 +1,21 @@
+name: ManhuntLucky
+version: 1.0.0
+main: com.manhuntlucky.ManhuntLucky
+api-version: 1.21
+authors: [ManhuntLucky]
+description: Manhunt + Lucky Blocks plugin for Paper 1.21.1
+
+commands:
+  manhunt:
+    description: Manhunt game management
+    usage: /manhunt <start|stop|reset|addrunner|addhunter|status>
+    permission: manhuntlucky.admin
+  luckygive:
+    description: Give lucky blocks
+    usage: /luckygive <player> <normal|rare|ultra> [amount]
+    permission: manhuntlucky.admin
+
+permissions:
+  manhuntlucky.admin:
+    description: Access to all ManhuntLucky commands
+    default: op

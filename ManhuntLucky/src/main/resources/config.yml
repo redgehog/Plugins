@@ -1,0 +1,13 @@
+messages:
+  prefix: "&8[&eManhunt&8] "
+  game-start: "&aThe manhunt has begun! Runners, run! Hunters, hunt!"
+  game-stop: "&cThe manhunt has ended!"
+  runner-wins: "&aThe runner has escaped! Runners win!"
+  hunter-wins: "&cThe runner has been slain! Hunters win!"
+
+compass-update-interval: 20  # ticks between compass updates (20 = 1 second, but only on right-click)
+
+lucky-blocks:
+  normal-block: SPONGE
+  rare-block: GLOWSTONE
+  ultra-block: SEA_LANTERN

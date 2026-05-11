@@ -27,52 +27,65 @@ public class ManhuntCommand implements CommandExecutor {
             return true;
         }
 
-        switch (args[0].toLowerCase()) {
-            case "start" -> gm.startGame(sender);
+        String sub = args[0].toLowerCase();
 
-            case "stop" -> {
-                gm.stopGame(sender);
-                sender.sendMessage(Component.text("Game stopped.", NamedTextColor.RED));
+        if (sub.equals("start")) {
+            gm.startGame(sender);
+
+        } else if (sub.equals("stop")) {
+            gm.stopGame(sender);
+            sender.sendMessage(Component.text("Game stopped.", NamedTextColor.RED));
+
+        } else if (sub.equals("reset")) {
+            gm.resetGame(sender);
+
+        } else if (sub.equals("addrunner")) {
+            if (args.length < 2) {
+                sender.sendMessage(Component.text("Usage: /manhunt addrunner <player>", NamedTextColor.RED));
+                return true;
             }
-
-            case "reset" -> gm.resetGame(sender);
-
-            case "addrunner" -> {
-                if (args.length < 2) { sender.sendMessage(Component.text("Usage: /manhunt addrunner <player>", NamedTextColor.RED)); return true; }
-                Player target = Bukkit.getPlayer(args[1]);
-                if (target == null) { sender.sendMessage(Component.text("Player not found.", NamedTextColor.RED)); return true; }
-                gm.addRunner(target);
-                sender.sendMessage(Component.text(target.getName() + " is now a runner.", NamedTextColor.GREEN));
+            Player target = Bukkit.getPlayer(args[1]);
+            if (target == null) {
+                sender.sendMessage(Component.text("Player not found.", NamedTextColor.RED));
+                return true;
             }
+            gm.addRunner(target);
+            sender.sendMessage(Component.text(target.getName() + " is now a runner.", NamedTextColor.GREEN));
 
-            case "addhunter" -> {
-                if (args.length < 2) { sender.sendMessage(Component.text("Usage: /manhunt addhunter <player>", NamedTextColor.RED)); return true; }
-                Player target = Bukkit.getPlayer(args[1]);
-                if (target == null) { sender.sendMessage(Component.text("Player not found.", NamedTextColor.RED)); return true; }
-                gm.addHunter(target);
-                sender.sendMessage(Component.text(target.getName() + " is now a hunter.", NamedTextColor.RED));
+        } else if (sub.equals("addhunter")) {
+            if (args.length < 2) {
+                sender.sendMessage(Component.text("Usage: /manhunt addhunter <player>", NamedTextColor.RED));
+                return true;
             }
-
-            case "status" -> {
-                sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━", NamedTextColor.YELLOW));
-                sender.sendMessage(Component.text("Game State: " + gm.getState(), NamedTextColor.WHITE));
-                StringBuilder runners = new StringBuilder();
-                for (var uuid : gm.getRunners()) {
-                    var p = Bukkit.getPlayer(uuid);
-                    runners.append(p != null ? p.getName() : uuid.toString().substring(0, 8)).append(" ");
-                }
-                StringBuilder hunters = new StringBuilder();
-                for (var uuid : gm.getHunters()) {
-                    var p = Bukkit.getPlayer(uuid);
-                    hunters.append(p != null ? p.getName() : uuid.toString().substring(0, 8)).append(" ");
-                }
-                sender.sendMessage(Component.text("Runners: " + (runners.isEmpty() ? "none" : runners), NamedTextColor.GREEN));
-                sender.sendMessage(Component.text("Hunters: " + (hunters.isEmpty() ? "none" : hunters), NamedTextColor.RED));
-                sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━", NamedTextColor.YELLOW));
+            Player target = Bukkit.getPlayer(args[1]);
+            if (target == null) {
+                sender.sendMessage(Component.text("Player not found.", NamedTextColor.RED));
+                return true;
             }
+            gm.addHunter(target);
+            sender.sendMessage(Component.text(target.getName() + " is now a hunter.", NamedTextColor.RED));
 
-            default -> sendHelp(sender);
+        } else if (sub.equals("status")) {
+            sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("Game State: " + gm.getState(), NamedTextColor.WHITE));
+            StringBuilder runners = new StringBuilder();
+            for (java.util.UUID uuid : gm.getRunners()) {
+                Player p = Bukkit.getPlayer(uuid);
+                runners.append(p != null ? p.getName() : uuid.toString().substring(0, 8)).append(" ");
+            }
+            StringBuilder hunters = new StringBuilder();
+            for (java.util.UUID uuid : gm.getHunters()) {
+                Player p = Bukkit.getPlayer(uuid);
+                hunters.append(p != null ? p.getName() : uuid.toString().substring(0, 8)).append(" ");
+            }
+            sender.sendMessage(Component.text("Runners: " + (runners.length() == 0 ? "none" : runners.toString().trim()), NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("Hunters: " + (hunters.length() == 0 ? "none" : hunters.toString().trim()), NamedTextColor.RED));
+            sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━", NamedTextColor.YELLOW));
+
+        } else {
+            sendHelp(sender);
         }
+
         return true;
     }
 

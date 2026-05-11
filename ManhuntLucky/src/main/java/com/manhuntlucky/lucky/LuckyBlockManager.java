@@ -20,7 +20,6 @@ public class LuckyBlockManager {
     private final ManhuntLucky plugin;
     private final Random random = new Random();
 
-    // Block types for each tier (from config)
     private final Material normalBlock;
     private final Material rareBlock;
     private final Material ultraBlock;
@@ -33,11 +32,9 @@ public class LuckyBlockManager {
     }
 
     public Material getMaterial(Tier tier) {
-        return switch (tier) {
-            case NORMAL -> normalBlock;
-            case RARE   -> rareBlock;
-            case ULTRA  -> ultraBlock;
-        };
+        if (tier == Tier.RARE) return rareBlock;
+        if (tier == Tier.ULTRA) return ultraBlock;
+        return normalBlock;
     }
 
     public Tier getTierFromMaterial(Material mat) {
@@ -47,28 +44,30 @@ public class LuckyBlockManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Item stacks for giving lucky blocks
-    // -------------------------------------------------------------------------
-
     public ItemStack createLuckyBlockItem(Tier tier, int amount) {
         ItemStack item = new ItemStack(getMaterial(tier), amount);
         var meta = item.getItemMeta();
 
-        Component name = switch (tier) {
-            case NORMAL -> Component.text("✦ Lucky Block", NamedTextColor.YELLOW, TextDecoration.BOLD)
+        Component name;
+        if (tier == Tier.ULTRA) {
+            name = Component.text("✦ Ultra Lucky Block", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
                     .decoration(TextDecoration.ITALIC, false);
-            case RARE   -> Component.text("✦ Rare Lucky Block", NamedTextColor.AQUA, TextDecoration.BOLD)
+        } else if (tier == Tier.RARE) {
+            name = Component.text("✦ Rare Lucky Block", NamedTextColor.AQUA, TextDecoration.BOLD)
                     .decoration(TextDecoration.ITALIC, false);
-            case ULTRA  -> Component.text("✦ Ultra Lucky Block", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+        } else {
+            name = Component.text("✦ Lucky Block", NamedTextColor.YELLOW, TextDecoration.BOLD)
                     .decoration(TextDecoration.ITALIC, false);
-        };
+        }
 
-        String tierLabel = switch (tier) {
-            case NORMAL -> "§eTier: Normal";
-            case RARE   -> "§bTier: Rare";
-            case ULTRA  -> "§dTier: Ultra";
-        };
+        String tierLabel;
+        if (tier == Tier.ULTRA) {
+            tierLabel = "§dTier: Ultra";
+        } else if (tier == Tier.RARE) {
+            tierLabel = "§bTier: Rare";
+        } else {
+            tierLabel = "§eTier: Normal";
+        }
 
         meta.displayName(name);
         meta.lore(List.of(
@@ -80,21 +79,17 @@ public class LuckyBlockManager {
         return item;
     }
 
-    // -------------------------------------------------------------------------
-    // Trigger events
-    // -------------------------------------------------------------------------
-
     public void triggerEvent(Player player, Location loc, Tier tier) {
-        // Pick a random event based on tier
         int roll = random.nextInt(100);
-        switch (tier) {
-            case NORMAL -> triggerNormal(player, loc, roll);
-            case RARE   -> triggerRare(player, loc, roll);
-            case ULTRA  -> triggerUltra(player, loc, roll);
+        if (tier == Tier.ULTRA) {
+            triggerUltra(player, loc, roll);
+        } else if (tier == Tier.RARE) {
+            triggerRare(player, loc, roll);
+        } else {
+            triggerNormal(player, loc, roll);
         }
     }
 
-    // ----- NORMAL TIER (0-99) -----
     private void triggerNormal(Player player, Location loc, int roll) {
         if (roll < 20) {
             eventRandomItems(player, loc, false);
@@ -113,7 +108,6 @@ public class LuckyBlockManager {
         }
     }
 
-    // ----- RARE TIER (0-99) -----
     private void triggerRare(Player player, Location loc, int roll) {
         if (roll < 20) {
             eventRandomItems(player, loc, true);
@@ -134,7 +128,6 @@ public class LuckyBlockManager {
         }
     }
 
-    // ----- ULTRA TIER (0-99) -----
     private void triggerUltra(Player player, Location loc, int roll) {
         if (roll < 15) {
             eventRandomItems(player, loc, true);
@@ -154,7 +147,6 @@ public class LuckyBlockManager {
         } else if (roll < 93) {
             eventRareItems(player);
         } else {
-            // Extra lucky: airdrop + gear + effects
             eventAirdrop(player, loc, Tier.ULTRA);
             eventRandomEnchantedGear(player, true);
             eventMultipleEffects(player);
@@ -162,14 +154,9 @@ public class LuckyBlockManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Individual events
-    // -------------------------------------------------------------------------
-
-    /** Drop random vanilla items, quantity 1-8 (normal) or 1-16 (rare+) */
     private void eventRandomItems(Player player, Location loc, boolean better) {
         Material[] pool = better ? RARE_ITEM_POOL : NORMAL_ITEM_POOL;
-        int count = random.nextInt(3) + 2; // 2-4 different item types
+        int count = random.nextInt(3) + 2;
         announce(player, "§e✦ Random Items!", "§7Some items have appeared...");
         for (int i = 0; i < count; i++) {
             Material mat = pool[random.nextInt(pool.length)];
@@ -178,12 +165,11 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Drop rare/special items */
     private void eventRareItems(Player player) {
         announce(player, "§d✦ Rare Treasure!", "§dSome extremely rare items have appeared!");
         Material[] rares = {
             Material.NETHERITE_INGOT, Material.ELYTRA, Material.TOTEM_OF_UNDYING,
-            Material.ENCHANTED_GOLDEN_APPLE, Material.DRAGON_EGG, Material.NETHER_STAR
+            Material.ENCHANTED_GOLDEN_APPLE, Material.NETHER_STAR
         };
         int count = 1 + random.nextInt(3);
         for (int i = 0; i < count; i++) {
@@ -192,7 +178,6 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Small explosion — won't kill the player (safe explosion) */
     private void eventSmallExplosion(Player player, Location loc) {
         announce(player, "§c✦ Mini Explosion!", "§7Oops...");
         loc.getWorld().createExplosion(loc, 1.5f, false, false);
@@ -206,7 +191,6 @@ public class LuckyBlockManager {
 
     private void eventBigExplosion(Player player, Location loc) {
         announce(player, "§4✦ MASSIVE EXPLOSION!", "§cRUN!!!");
-        // Delay slightly so player can react
         new BukkitRunnable() {
             int ticks = 0;
             @Override
@@ -214,6 +198,7 @@ public class LuckyBlockManager {
                 if (ticks >= 3) {
                     loc.getWorld().createExplosion(loc, 5.5f, false, false);
                     cancel();
+                    return;
                 }
                 loc.getWorld().playSound(loc, Sound.BLOCK_NOTE_BLOCK_PLING, 1f, (float)(0.5 + ticks * 0.3));
                 ticks++;
@@ -221,7 +206,6 @@ public class LuckyBlockManager {
         }.runTaskTimer(plugin, 0L, 10L);
     }
 
-    /** Lightning strike — cosmetic (no damage) or real */
     private void eventLightningStrike(Player player, Location loc, boolean damage) {
         announce(player, "§e✦ Lightning Strike!", "§eBOLT FROM THE SKY!");
         if (damage) {
@@ -231,18 +215,19 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Spawn mobs based on tier */
     private void eventSpawnMobs(Player player, Location loc, Tier tier) {
-        List<EntityType> pool = switch (tier) {
-            case NORMAL -> List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CREEPER);
-            case RARE   -> List.of(EntityType.CAVE_SPIDER, EntityType.WITCH, EntityType.PILLAGER, EntityType.HUSK, EntityType.STRAY);
-            case ULTRA  -> List.of(EntityType.WITHER_SKELETON, EntityType.ELDER_GUARDIAN, EntityType.EVOKER, EntityType.RAVAGER);
-        };
-        int count = switch (tier) {
-            case NORMAL -> 2 + random.nextInt(3);  // 2-4
-            case RARE   -> 3 + random.nextInt(3);  // 3-5
-            case ULTRA  -> 1 + random.nextInt(3);  // 1-2 (they're strong)
-        };
+        List<EntityType> pool;
+        int count;
+        if (tier == Tier.ULTRA) {
+            pool = Arrays.asList(EntityType.WITHER_SKELETON, EntityType.EVOKER, EntityType.RAVAGER);
+            count = 1 + random.nextInt(3);
+        } else if (tier == Tier.RARE) {
+            pool = Arrays.asList(EntityType.CAVE_SPIDER, EntityType.WITCH, EntityType.PILLAGER, EntityType.HUSK, EntityType.STRAY);
+            count = 3 + random.nextInt(3);
+        } else {
+            pool = Arrays.asList(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CREEPER);
+            count = 2 + random.nextInt(3);
+        }
 
         EntityType chosen = pool.get(random.nextInt(pool.size()));
         announce(player, "§c✦ Mob Spawn!", "§7Watch out for " + count + "x " + formatName(chosen.name()) + "!");
@@ -256,12 +241,16 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Circle of mobs around player */
     private void eventMobCircle(Player player, Location loc, Tier tier) {
-        List<EntityType> pool = tier == Tier.ULTRA
-                ? List.of(EntityType.WITHER_SKELETON, EntityType.EVOKER, EntityType.WITCH)
-                : List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER);
-        int count = tier == Tier.ULTRA ? 4 : 6;
+        List<EntityType> pool;
+        int count;
+        if (tier == Tier.ULTRA) {
+            pool = Arrays.asList(EntityType.WITHER_SKELETON, EntityType.EVOKER, EntityType.WITCH);
+            count = 4;
+        } else {
+            pool = Arrays.asList(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER);
+            count = 6;
+        }
         announce(player, "§c✦ You're Surrounded!", "§cA ring of monsters appears!");
 
         EntityType chosen = pool.get(random.nextInt(pool.size()));
@@ -273,7 +262,6 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Random potion effects */
     private void eventRandomPotion(Player player, Tier tier) {
         PotionEffectType[] good = {
             PotionEffectType.SPEED, PotionEffectType.STRENGTH, PotionEffectType.REGENERATION,
@@ -289,16 +277,18 @@ public class LuckyBlockManager {
         PotionEffectType[] pool = isGood ? good : bad;
         PotionEffectType chosen = pool[random.nextInt(pool.length)];
 
-        int durationTicks = switch (tier) {
-            case NORMAL -> 20 * 30;   // 30 seconds
-            case RARE   -> 20 * 60;   // 60 seconds
-            case ULTRA  -> 20 * 120;  // 2 minutes
-        };
-        int amplifier = switch (tier) {
-            case NORMAL -> 0;
-            case RARE   -> 1;
-            case ULTRA  -> 2;
-        };
+        int durationTicks;
+        int amplifier;
+        if (tier == Tier.ULTRA) {
+            durationTicks = 20 * 120;
+            amplifier = 2;
+        } else if (tier == Tier.RARE) {
+            durationTicks = 20 * 60;
+            amplifier = 1;
+        } else {
+            durationTicks = 20 * 30;
+            amplifier = 0;
+        }
 
         player.addPotionEffect(new PotionEffect(chosen, durationTicks, amplifier));
         String color = isGood ? "§a" : "§c";
@@ -306,7 +296,6 @@ public class LuckyBlockManager {
                 color + formatName(chosen.getName()) + " " + (amplifier + 1) + " for " + (durationTicks / 20) + "s");
     }
 
-    /** Multiple random effects at once (Ultra) */
     private void eventMultipleEffects(Player player) {
         announce(player, "§d✦ Potion Overload!", "§dYou're soaked in magic!");
         PotionEffectType[] effects = {
@@ -318,7 +307,6 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Drop a loot chest at the player's location */
     private void eventSmallLootDrop(Player player, Location loc) {
         announce(player, "§a✦ Loot Drop!", "§7Some goodies have appeared!");
         Material[] loot = {Material.IRON_INGOT, Material.GOLD_INGOT, Material.BREAD, Material.ARROW,
@@ -329,11 +317,9 @@ public class LuckyBlockManager {
         }
     }
 
-    /** Airdrop: spawns a falling chest of loot that lands nearby */
     private void eventAirdrop(Player player, Location loc, Tier tier) {
         announce(player, "§b✦ AIRDROP!", "§bLook up! Supplies incoming!");
 
-        // Spawn items above and let them fall
         Location dropLoc = loc.clone().add(
                 (random.nextDouble() - 0.5) * 10,
                 30,
@@ -343,22 +329,20 @@ public class LuckyBlockManager {
         Material[] lootPool = tier == Tier.ULTRA ? ULTRA_AIRDROP_POOL : RARE_AIRDROP_POOL;
         int count = tier == Tier.ULTRA ? 6 + random.nextInt(5) : 4 + random.nextInt(4);
 
-        // Delay to give "falling" feeling
         new BukkitRunnable() {
             @Override
             public void run() {
                 for (int i = 0; i < count; i++) {
                     Material mat = lootPool[random.nextInt(lootPool.length)];
                     int qty = 1 + random.nextInt(tier == Tier.ULTRA ? 8 : 4);
-                    Item dropped = (Item) dropLoc.getWorld().dropItemNaturally(dropLoc, new ItemStack(mat, qty));
+                    dropLoc.getWorld().dropItemNaturally(dropLoc, new ItemStack(mat, qty));
                 }
                 dropLoc.getWorld().playSound(dropLoc, Sound.ENTITY_ITEM_PICKUP, 1f, 0.5f);
                 dropLoc.getWorld().spawnParticle(Particle.EXPLOSION, dropLoc, 5);
             }
-        }.runTaskLater(plugin, 40L); // 2 second delay
+        }.runTaskLater(plugin, 40L);
     }
 
-    /** Give enchanted gear */
     private void eventRandomEnchantedGear(Player player, boolean ultra) {
         announce(player, "§6✦ Enchanted Gear!", ultra ? "§6Legendary equipment!" : "§6Some enchanted gear!");
 
@@ -369,7 +353,6 @@ public class LuckyBlockManager {
                 ? new Material[]{Material.DIAMOND_CHESTPLATE, Material.DIAMOND_HELMET, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS}
                 : new Material[]{Material.IRON_CHESTPLATE, Material.IRON_HELMET, Material.IRON_LEGGINGS, Material.IRON_BOOTS};
 
-        // Give 1 weapon + 1 armor piece
         ItemStack weapon = new ItemStack(weapons[random.nextInt(weapons.length)]);
         ItemStack armor1 = new ItemStack(armor[random.nextInt(armor.length)]);
 
@@ -386,10 +369,6 @@ public class LuckyBlockManager {
         player.getInventory().addItem(weapon);
         player.getInventory().addItem(armor1);
     }
-
-    // -------------------------------------------------------------------------
-    // Item pools
-    // -------------------------------------------------------------------------
 
     private static final Material[] NORMAL_ITEM_POOL = {
         Material.BREAD, Material.APPLE, Material.COOKED_BEEF, Material.COOKED_CHICKEN,
@@ -420,10 +399,6 @@ public class LuckyBlockManager {
         Material.ENCHANTED_GOLDEN_APPLE, Material.TOTEM_OF_UNDYING, Material.ENDER_PEARL,
         Material.BLAZE_ROD, Material.GHAST_TEAR, Material.ELYTRA, Material.SHULKER_BOX
     };
-
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
 
     private void enchant(ItemStack item, org.bukkit.enchantments.Enchantment ench, int level) {
         item.addUnsafeEnchantment(ench, level);
